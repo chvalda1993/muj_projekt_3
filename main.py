@@ -5,14 +5,14 @@ author: Klára Chvalinová
 email: klarachvalinova@seznam.cz
 """
 
-import requests
-import sys
-from bs4 import BeautifulSoup as bs, Tag
 import csv
+import sys
+import requests
+from bs4 import BeautifulSoup as bs, Tag
 
 zakladni_url = "https://www.volby.cz/pls/ps2017nss/"
 
-def get_args() -> tuple[str, str]:
+def ziskej_argumenty() -> tuple[str, str]:
     """Načte a ověří argumenty z příkazové řádky (URL, název CSV)."""
     if len(sys.argv) != 3:
         print("Nesprávný počet argumentů. Zadejte název územního celku a název souboru," \
@@ -21,6 +21,11 @@ def get_args() -> tuple[str, str]:
     
     url = sys.argv[1]
     nazev_souboru = sys.argv[2]
+
+    if not url.startswith("https://www.volby.cz/pls/ps2017nss/") or not nazev_souboru.lower().endswith(".csv"):
+        print("Chybné argumenty: použij <URL z volby.cz> <vystup.csv>.")
+        sys.exit(1)
+
     return url, nazev_souboru
 
 def nacti_obsah_stranky(url: str) -> str:
@@ -38,7 +43,7 @@ def ziskej_odkaz_obce(soup: bs) -> list[Tag] | None:
     if not all_tables:
         print("Nenašla jsem žádnou tabulku s class 'table'")
         return None
-
+    
     radky_obci = []
     for table in all_tables:
         for tr in table.find_all("tr"):
@@ -48,7 +53,7 @@ def ziskej_odkaz_obce(soup: bs) -> list[Tag] | None:
             if td_cislo.find("a") is None:
                 continue
             radky_obci.append(tr)
-
+            
     return radky_obci
 
 def rozparsuj_radek_obce(radek: Tag) -> tuple[str, str, str] | None:
@@ -170,7 +175,7 @@ def uloz_do_csv(nazev_souboru, radky, strany_sloupce) -> None:
 
 def main() -> None:
     """Hlavní běh programu: načte obce, stáhne detaily a uloží CSV."""
-    url, nazev_souboru = get_args()
+    url, nazev_souboru = ziskej_argumenty()
     obsah = nacti_obsah_stranky(url)
     obce = zpracuj_stranku_uzemniho_celku(obsah)
     if not obce:
